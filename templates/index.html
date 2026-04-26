@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <h1>🌤️ Weather App</h1>
+            <p>Get real-time weather for any city</p>
+        </div>
+
+        <div class="search-box">
+            <form method="POST">
+                <input type="text" name="city" placeholder="Enter city name..." required
+                    value="{{ city or '' }}">
+                <button type="submit">Search</button>
+            </form>
+        </div>
+
+        {% if error %}
+        <div class="error">❌ {{ error }}</div>
+        {% endif %}
+
+        {% if weather %}
+        <div class="weather-card">
+            <div class="weather-main">
+                <div class="city-name">
+                    <h2>{{ weather.name }}, {{ weather.sys.country }}</h2>
+                    <p class="condition">{{ weather.weather[0].description | capitalize }}</p>
+                </div>
+                <div class="temp">
+                    <span class="temp-main">{{ weather.main.temp | round | int }}°C</span>
+                    <span class="feels-like">Feels like {{ weather.main.feels_like | round | int }}°C</span>
+                </div>
+            </div>
+
+            <div class="weather-details">
+                <div class="detail-card">
+                    <span class="icon">💧</span>
+                    <span class="label">Humidity</span>
+                    <span class="value">{{ weather.main.humidity }}%</span>
+                </div>
+                <div class="detail-card">
+                    <span class="icon">💨</span>
+                    <span class="label">Wind</span>
+                    <span class="value">{{ weather.wind.speed }} m/s</span>
+                </div>
+                <div class="detail-card">
+                    <span class="icon">🌡️</span>
+                    <span class="label">Min/Max</span>
+                    <span class="value">{{ weather.main.temp_min | round | int }}° / {{ weather.main.temp_max | round | int }}°</span>
+                </div>
+                <div class="detail-card">
+                    <span class="icon">👁️</span>
+                    <span class="label">Visibility</span>
+                    <span class="value">{{ (weather.visibility / 1000) | round(1) }} km</span>
+                </div>
+            </div>
+        </div>
+
+        {% if forecast %}
+        <div class="forecast">
+            <h3>📅 5-Step Forecast</h3>
+            <div class="forecast-grid">
+                {% for f in forecast %}
+                <div class="forecast-card">
+                    <span class="f-time">{{ f.dt_txt[11:16] }}</span>
+                    <span class="f-icon">
+                        {% set cond = f.weather[0].main %}
+                        {% if cond == 'Clear' %}☀️
+                        {% elif cond == 'Clouds' %}☁️
+                        {% elif cond == 'Rain' %}🌧️
+                        {% elif cond == 'Snow' %}❄️
+                        {% elif cond == 'Thunderstorm' %}⛈️
+                        {% else %}🌤️{% endif %}
+                    </span>
+                    <span class="f-temp">{{ f.main.temp | round | int }}°C</span>
+                    <span class="f-desc">{{ f.weather[0].main }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        {% if not weather and not error %}
+        <div class="empty-state">
+            <div class="big-icon">🌍</div>
+            <h2>Search for a city</h2>
+            <p>Enter any city name to get live weather data</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
