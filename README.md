@@ -1,22 +1,22 @@
-# 🌤️ Weather App
+# Weather App
 
 A real-time Weather App built with Python Flask and OpenWeatherMap API.
 
-## ✨ Features
+## Features
 
-- 🔍 Search any city in the world
-- 🌡️ Real-time temperature, humidity, wind speed
-- 👁️ Visibility data
-- 📅 5-step forecast with weather icons
-- 🎨 Beautiful animated dark UI
+- Search any city in the world
+- Real-time temperature, humidity, wind speed
+- Visibility data
+- 5-step forecast with weather icons
+- Beautiful animated dark UI
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 - **Backend:** Python, Flask
 - **API:** OpenWeatherMap API
 - **Frontend:** HTML, CSS, JavaScript
 
-## 🚀 How to Run
+## How to Run
 
 1. Clone the repository
    `git clone https://github.com/pujanrasaili/weather-app.git`
@@ -39,7 +39,7 @@ A real-time Weather App built with Python Flask and OpenWeatherMap API.
 
 7. Open browser and go to `http://127.0.0.1:5000`
 
-## 👨‍💻 Author
+## Author
 
 **Pujan Rasaili**
 BSc Honours Software Engineering - University of Bedfordshire
