@@ -1,5 +1,6 @@
 import os
 import unittest
+from weather_service import clear_weather_cache
 from unittest.mock import Mock, patch
 
 import requests
@@ -46,6 +47,12 @@ def mock_response(status=200, data=None):
 
 
 class WeatherServiceTests(unittest.TestCase):
+
+    def setUp(self):
+        clear_weather_cache()
+        self.addCleanup(clear_weather_cache)
+        clear_weather_cache()
+        self.addCleanup(clear_weather_cache)
 
     @patch("weather_service.requests.get")
     def test_weather_success(self, mocked):

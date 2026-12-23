@@ -1,11 +1,30 @@
+import hashlib
 import math
 from datetime import datetime
 
 import requests
 
+from weather_cache import TTLCache
+
 
 BASE_URL = "https://api.openweathermap.org/data/2.5"
 REQUEST_TIMEOUT = (3.05, 10)
+
+
+_weather_cache = TTLCache(ttl_seconds=600, max_entries=128)
+
+
+def clear_weather_cache():
+    _weather_cache.clear()
+
+
+def _cache_key(endpoint, city, api_key):
+    key_digest = hashlib.sha256(
+        api_key.encode("utf-8")
+    ).digest()
+
+    return endpoint, city.strip().casefold(), key_digest
+
 
 
 class WeatherServiceError(Exception):
@@ -173,11 +192,15 @@ def _normalize_current(data):
 
 
 def get_weather(city, api_key):
-    data = _fetch_json("weather", city, api_key)
-    return _normalize_current(data)
+    return _weather_cache.get_or_load(
+        _cache_key("weather", city, api_key),
+        lambda: _normalize_current(
+            _fetch_json("weather", city, api_key)
+        ),
+    )
 
 
-def get_forecast(city, api_key):
+def _load_forecast(city, api_key):
     data = _fetch_json("forecast", city, api_key, cnt=5)
 
     try:
@@ -203,3 +226,11 @@ def get_forecast(city, api_key):
         ) from None
 
     return entries[:5]
+
+
+
+def get_forecast(city, api_key):
+    return _weather_cache.get_or_load(
+        _cache_key("forecast", city, api_key),
+        lambda: _load_forecast(city, api_key),
+    )

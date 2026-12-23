@@ -1,5 +1,6 @@
 import os
 import unittest
+from weather_service import clear_weather_cache
 from unittest.mock import Mock, patch
 
 from app import app
@@ -23,6 +24,10 @@ def minimal_weather():
 
 
 class OptionalWeatherTests(unittest.TestCase):
+
+    def setUp(self):
+        clear_weather_cache()
+        self.addCleanup(clear_weather_cache)
 
     @patch("weather_service.requests.get")
     def test_missing_optional_fields(self, mocked):
