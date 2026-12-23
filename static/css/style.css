@@ -247,3 +247,14 @@ body {
 }
 
 .empty-state p { font-size: 15px; }
+.attribution {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: #adb5bd;
+}
+
+.attribution a {
+    color: inherit;
+    text-decoration: underline;
+}

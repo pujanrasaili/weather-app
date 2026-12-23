@@ -101,47 +101,80 @@ def _is_text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def _validate_current(data):
-    try:
-        numbers = (
-            data["main"]["temp"],
-            data["main"]["feels_like"],
-            data["main"]["humidity"],
-            data["main"]["temp_min"],
-            data["main"]["temp_max"],
-            data["wind"]["speed"],
-            data["visibility"],
+def _as_dict(value):
+    return value if isinstance(value, dict) else {}
+
+
+def _optional_number(value, minimum=None, maximum=None):
+    if not _is_number(value):
+        return None
+
+    if minimum is not None and value < minimum:
+        return None
+
+    if maximum is not None and value > maximum:
+        return None
+
+    return value
+
+
+def _normalize_current(data):
+    main = _as_dict(data.get("main"))
+    wind = _as_dict(data.get("wind"))
+    system = _as_dict(data.get("sys"))
+    conditions = data.get("weather")
+
+    name = data.get("name")
+    temperature = main.get("temp")
+
+    if not isinstance(conditions, list) or not conditions:
+        raise WeatherServiceError(
+            "Weather service returned incomplete weather data.", 502
         )
 
-        labels = (
-            data["name"],
-            data["sys"]["country"],
-            data["weather"][0]["description"],
-        )
+    description = _as_dict(conditions[0]).get("description")
 
-        if not all(_is_number(value) for value in numbers):
-            raise ValueError
-
-        if not all(_is_text(value) for value in labels):
-            raise ValueError
-
-        if not 0 <= data["main"]["humidity"] <= 100:
-            raise ValueError
-
-        if data["wind"]["speed"] < 0 or data["visibility"] < 0:
-            raise ValueError
-
-    except (KeyError, TypeError, IndexError, ValueError):
+    if not (
+        _is_text(name)
+        and _is_number(temperature)
+        and _is_text(description)
+    ):
         raise WeatherServiceError(
             "Weather service returned incomplete or invalid weather data.",
             502,
-        ) from None
+        )
+
+    country = system.get("country")
+
+    return {
+        "name": name,
+        "sys": {
+            "country": country if _is_text(country) else None,
+        },
+        "weather": [{"description": description}],
+        "main": {
+            "temp": temperature,
+            "feels_like": _optional_number(main.get("feels_like")),
+            "temp_min": _optional_number(main.get("temp_min")),
+            "temp_max": _optional_number(main.get("temp_max")),
+            "humidity": _optional_number(
+                main.get("humidity"), minimum=0, maximum=100
+            ),
+        },
+        "wind": {
+            "speed": _optional_number(
+                wind.get("speed"), minimum=0
+            ),
+        },
+        "visibility": _optional_number(
+            data.get("visibility"), minimum=0
+        ),
+    }
 
 
 def get_weather(city, api_key):
     data = _fetch_json("weather", city, api_key)
-    _validate_current(data)
-    return data
+    return _normalize_current(data)
 
 
 def get_forecast(city, api_key):

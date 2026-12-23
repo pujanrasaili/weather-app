@@ -15,7 +15,7 @@
 
         <div class="search-box">
             <form method="POST">
-                <input type="text" name="city" placeholder="Enter city name..." required
+                <input type="text" name="city" maxlength="100" aria-label="City name" placeholder="Enter city name..." required
                     value="{{ city or '' }}">
                 <button type="submit">Search</button>
             </form>
@@ -29,12 +29,12 @@
         <div class="weather-card">
             <div class="weather-main">
                 <div class="city-name">
-                    <h2>{{ weather.name }}, {{ weather.sys.country }}</h2>
+                    <h2>{{ weather.name }}{% if weather.sys.country %}, {{ weather.sys.country }}{% endif %}</h2>
                     <p class="condition">{{ weather.weather[0].description | capitalize }}</p>
                 </div>
                 <div class="temp">
                     <span class="temp-main">{{ weather.main.temp | round | int }}°C</span>
-                    <span class="feels-like">Feels like {{ weather.main.feels_like | round | int }}°C</span>
+                    <span class="feels-like">{% if weather.main.feels_like is not none %}Feels like {{ weather.main.feels_like | round | int }}&deg;C{% else %}Feels like &mdash;{% endif %}</span>
                 </div>
             </div>
 
@@ -42,33 +42,33 @@
                 <div class="detail-card">
                     <span class="icon">💧</span>
                     <span class="label">Humidity</span>
-                    <span class="value">{{ weather.main.humidity }}%</span>
+                    <span class="value">{% if weather.main.humidity is not none %}{{ weather.main.humidity }}%{% else %}&mdash;{% endif %}</span>
                 </div>
                 <div class="detail-card">
                     <span class="icon">💨</span>
                     <span class="label">Wind</span>
-                    <span class="value">{{ weather.wind.speed }} m/s</span>
+                    <span class="value">{% if weather.wind.speed is not none %}{{ weather.wind.speed }} m/s{% else %}&mdash;{% endif %}</span>
                 </div>
                 <div class="detail-card">
                     <span class="icon">🌡️</span>
                     <span class="label">Min/Max</span>
-                    <span class="value">{{ weather.main.temp_min | round | int }}° / {{ weather.main.temp_max | round | int }}°</span>
+                    <span class="value">{% if weather.main.temp_min is not none %}{{ weather.main.temp_min | round | int }}&deg;{% else %}&mdash;{% endif %} / {% if weather.main.temp_max is not none %}{{ weather.main.temp_max | round | int }}&deg;{% else %}&mdash;{% endif %}</span>
                 </div>
                 <div class="detail-card">
                     <span class="icon">👁️</span>
                     <span class="label">Visibility</span>
-                    <span class="value">{{ (weather.visibility / 1000) | round(1) }} km</span>
+                    <span class="value">{% if weather.visibility is not none %}{{ (weather.visibility / 1000) | round(1) }} km{% else %}&mdash;{% endif %}</span>
                 </div>
             </div>
         </div>
 
         {% if forecast %}
         <div class="forecast">
-            <h3>📅 5-Step Forecast</h3>
+            <h3>📅 5-Step Forecast (UTC)</h3>
             <div class="forecast-grid">
                 {% for f in forecast %}
                 <div class="forecast-card">
-                    <span class="f-time">{{ f.dt_txt[11:16] }}</span>
+                    <span class="f-time">{{ f.dt_txt[5:16] }}</span>
                     <span class="f-icon">
                         {% set cond = f.weather[0].main %}
                         {% if cond == 'Clear' %}☀️
@@ -94,6 +94,7 @@
             <p>Enter any city name to get live weather data</p>
         </div>
         {% endif %}
+        <footer class="attribution">Weather data provided by <a href="https://openweathermap.org">OpenWeather</a>.</footer>
     </div>
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
