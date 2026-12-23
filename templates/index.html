@@ -94,7 +94,11 @@
             <p>Enter any city name to get live weather data</p>
         </div>
         {% endif %}
-        <footer class="attribution">Weather data provided by <a href="https://openweathermap.org">OpenWeather</a>.</footer>
+        <footer class="attribution">
+            <img class="attribution-logo"
+                 src="{{ url_for('static', filename='images/openweather-logo.png') }}"
+                 alt="OpenWeather logo">
+Weather data provided by <a href="https://openweathermap.org">OpenWeather</a>.</footer>
     </div>
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
