@@ -1,39 +1,91 @@
+import os
+import unicodedata
+
 from flask import Flask, render_template, request
-import requests
+
+from weather_service import (
+    WeatherServiceError,
+    get_weather,
+    get_forecast,
+)
+
 
 app = Flask(__name__)
 
-API_KEY = 'REVOKED_API_KEY'
-BASE_URL = 'http://api.openweathermap.org/data/2.5'
 
-def get_weather(city):
-    url = f'{BASE_URL}/weather?q={city}&appid={API_KEY}&units=metric'
-    res = requests.get(url)
-    return res.json()
+def get_api_key():
+    return os.environ.get("OPENWEATHER_API_KEY", "").strip()
 
-def get_forecast(city):
-    url = f'{BASE_URL}/forecast?q={city}&appid={API_KEY}&units=metric&cnt=5'
-    res = requests.get(url)
-    return res.json()
 
-@app.route('/', methods=['GET', 'POST'])
+def render_weather(city=None, weather=None, forecast=None,
+                   error=None, status=200):
+    return render_template(
+        "index.html",
+        city=city,
+        weather=weather,
+        forecast=forecast,
+        error=error,
+    ), status
+
+
+@app.route("/", methods=["GET", "POST"])
 def index():
-    weather = None
-    forecast = None
-    error = None
-    city = None
+    if request.method == "GET":
+        return render_weather()
 
-    if request.method == 'POST':
-        city = request.form['city']
-        weather = get_weather(city)
-        if weather.get('cod') != 200:
-            error = f"City '{city}' not found!"
-            weather = None
-        else:
-            forecast_data = get_forecast(city)
-            forecast = forecast_data.get('list', [])
+    city = request.form.get("city", "").strip()
 
-    return render_template('index.html', weather=weather, forecast=forecast, error=error, city=city)
+    if not city:
+        return render_weather(
+            error="Please enter a city name.",
+            status=400,
+        )
 
-if __name__ == '__main__':
-    app.run(debug=True)
+    if len(city) > 100:
+        return render_weather(
+            error="City name must not exceed 100 characters.",
+            status=400,
+        )
+
+    if any(unicodedata.category(char) == "Cc" for char in city):
+        return render_weather(
+            error="City name contains invalid characters.",
+            status=400,
+        )
+
+    api_key = get_api_key()
+
+    if not api_key:
+        return render_weather(
+            city=city,
+            error="Weather service is not configured.",
+            status=503,
+        )
+
+    try:
+        weather = get_weather(city, api_key)
+    except WeatherServiceError as error:
+        return render_weather(
+            city=city,
+            error=str(error),
+            status=error.status_code,
+        )
+
+    try:
+        forecast = get_forecast(city, api_key)
+    except WeatherServiceError:
+        return render_weather(
+            city=city,
+            weather=weather,
+            error="Forecast unavailable. Current weather is shown below.",
+        )
+
+    return render_weather(
+        city=city,
+        weather=weather,
+        forecast=forecast,
+    )
+
+
+if __name__ == "__main__":
+    app.run(debug=False)
